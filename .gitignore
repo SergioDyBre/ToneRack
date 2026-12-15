@@ -1,0 +1,9 @@
+/target/
+/Grabaciones/
+/Presets/
+*.WebView2/
+tonerack_config.json
+ToneRack.exe
+WebView2Loader.dll
+*.wav
+*.pdb

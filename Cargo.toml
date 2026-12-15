@@ -1,0 +1,32 @@
+[package]
+name = "tonerack-standalone"
+version = "0.1.0"
+edition = "2021"
+authors = ["Sergio"]
+description = "ToneRack Standalone - Procesador de guitarra independiente de baja latencia con doble salida"
+
+[[bin]]
+name = "ToneRack"
+path = "src/main.rs"
+
+[dependencies]
+cpal = "0.15"
+hound = "3.5"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+crossbeam-channel = "0.5"
+tao = "0.30"
+wry = "0.47"
+rfd = "0.15"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_System_Threading",
+    "Win32_System_Com",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

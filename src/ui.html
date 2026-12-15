@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ToneRack Standalone</title>
+<style>
+  :root {
+    --bg: #0d0f13;
+    --bg-panel: #14171d;
+    --bg-card: #1b1f27;
+    --border: #2a2f3b;
+    --text: #eef0f5;
+    --muted: #969fae;
+    --amber: #f2a93b;
+    --amber-glow: rgba(242, 169, 59, 0.35);
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --red: #ef4444;
+    --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Code", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text); font-family: var(--font);
+    overflow: hidden;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #101217; }
+  ::-webkit-scrollbar-thumb { background: #2d3342; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #434c61; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+
+  /* ==================== TOP BAR ==================== */
+  .topbar {
+    background: linear-gradient(180deg, #1b1f27 0%, #13161c 100%);
+    border-bottom: 1px solid #2b313e;
+    padding: 8px 14px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    z-index: 20;
+  }
+  .brand { display: flex; flex-direction: column; margin-right: 4px; }
+  .brand-tag { font-size: 9px; letter-spacing: 2.2px; color: var(--amber); font-weight: 800; }
+  .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; color: #fff; }
+
+  .pill {
+    font-size: 11px; padding: 4px 9px; border-radius: 999px;
+    background: #1f232d; border: 1px solid #323948; color: var(--muted);
+    display: inline-flex; align-items: center; gap: 5px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .pill:hover { border-color: var(--amber); color: #fff; }
+  .pill.ok { border-color: rgba(52,211,153,0.45); color: #9cf5c0; background: rgba(52,211,153,0.1); }
+  .pill.virt-on { border-color: rgba(56,189,248,0.55); color: #bae6fd; background: rgba(56,189,248,0.14); }
+  .pill.warn { border-color: rgba(242,169,59,0.5); color: #ffd085; background: rgba(242,169,59,0.12); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #666; }
+  .pill.ok .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .pill.virt-on .dot { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .pill.warn .dot { background: var(--amber); }
+
+  .preset-group {
+    display: flex; align-items: center; gap: 5px;
+    background: #101217; border: 1px solid #2b313e; border-radius: 8px; padding: 3px 6px;
+  }
+  select, input[type="text"], input[type="search"] {
+    background: #1a1e26; color: #fff; border: 1px solid #323948;
+    border-radius: 6px; padding: 5px 8px; font-family: var(--font); font-size: 12px;
+    outline: none; user-select: text; -webkit-user-select: text;
+  }
+  select:focus, input[type="text"]:focus, input[type="search"]:focus { border-color: var(--amber); }
+
+  .btn {
+    background: #232834; color: #e6e9ef; border: 1px solid #363d4d;
+    border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: all 0.12s; white-space: nowrap;
+  }
+  .btn:hover { background: #2d3444; border-color: #505a72; }
+  .btn.primary { background: var(--amber); color: #161108; border-color: #ffbe55; }
+  .btn.primary:hover { background: #ffba4d; }
+  .btn.active { background: var(--amber); color: #161108; border-color: #ffbe55; }
+  .btn.danger { border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+  .btn.danger:hover { background: var(--red); color: #fff; border-color: var(--red); }
+  .btn.bypass-on { background: var(--red); color: #fff; border-color: #ff7b7b; box-shadow: 0 0 12px rgba(239,68,68,0.45); }
+  .btn.rec { border-color: rgba(239,68,68,0.55); color: #ffb3b3; }
+  .btn.rec.recording {
+    background: var(--red); color: #fff; border-color: #ff7777;
+    animation: pulseRec 1.1s infinite;
+  }
+  @keyframes pulseRec {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
+    50% { box-shadow: 0 0 12px 3px rgba(239,68,68,0.45); }
+  }
+  .btn.sm { padding: 3px 7px; font-size: 11px; }
+  .btn.icon { padding: 4px 7px; }
+  .spacer { flex: 1; }
+
+  /* ==================== SIGNAL & TUNER STRIP ==================== */
+  .rackbar {
+    background: #12151b;
+    border-bottom: 1px solid #262b36;
+    padding: 6px 14px;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .seg-group { display: inline-flex; border-radius: 6px; overflow: hidden; border: 1px solid #323948; }
+  .seg-btn {
+    background: #1a1e26; color: #a8b0be; border: none; padding: 4px 8px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .seg-btn.active { background: var(--amber); color: #151008; }
+  .io-ctrl { display: flex; align-items: center; gap: 7px; }
+  .mini-label { font-size: 10px; font-weight: 700; letter-spacing: 0.7px; color: var(--muted); text-transform: uppercase; }
+
+  .meters { display: flex; flex-direction: column; gap: 4px; width: 160px; }
+  .meter-row { display: flex; align-items: center; gap: 6px; }
+  .meter-lbl { font-size: 9px; font-weight: 700; color: var(--muted); width: 22px; text-align: right; font-family: var(--mono); }
+  .meter-track {
+    flex: 1; height: 7px; background: #08090c; border-radius: 3px;
+    border: 1px solid #222630; overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #2bd96f 0%, #2bd96f 65%, #f5c33b 84%, #ef4444 100%);
+    transition: width 0.04s linear;
+  }
+  .clip-led {
+    width: 34px; height: 18px; border-radius: 4px; font-size: 9px; font-weight: 800;
+    background: #1f1616; color: #5b3b3b; border: 1px solid #332222;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .clip-led.on { background: #ef4444; color: #fff; border-color: #ff8080; box-shadow: 0 0 10px rgba(239,68,68,0.7); }
+
+  /* Tuner widget */
+  .tuner-box {
+    display: flex; align-items: center; gap: 9px;
+    background: #0b0d11; border: 1px solid #262c38; border-radius: 8px;
+    padding: 4px 10px; min-width: 235px;
+  }
+  .tuner-note {
+    font-family: var(--mono); font-size: 19px; font-weight: 800; width: 40px; text-align: center;
+    color: #5a6270; line-height: 1;
+  }
+  .tuner-note.active { color: #fff; }
+  .tuner-note.in-tune { color: var(--green); text-shadow: 0 0 10px rgba(52,211,153,0.6); }
+  .tuner-scale { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .tuner-bar { position: relative; height: 8px; background: #171b22; border-radius: 4px; overflow: hidden; }
+  .tuner-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #465063; transform: translateX(-50%); }
+  .tuner-needle {
+    position: absolute; top: 0; bottom: 0; width: 8px; border-radius: 3px;
+    background: var(--amber); left: 50%; transform: translateX(-50%);
+    opacity: 0.25; transition: left 0.06s linear;
+  }
+  .tuner-needle.active { opacity: 1; }
+  .tuner-needle.in-tune { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .tuner-meta { display: flex; justify-content: space-between; font-size: 10px; font-family: var(--mono); color: var(--muted); }
+
+  /* Backing track mini bar */
+  .backing-box {
+    display: flex; align-items: center; gap: 5px;
+    background: #171b23; border: 1px solid #29303d; border-radius: 8px; padding: 3px 8px;
+  }
+  .backing-name { font-size: 11px; color: #cdd3df; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .range-sm { width: 64px; accent-color: var(--amber); cursor: pointer; }
+
+  /* ==================== INTERACTIVE SIGNAL MAP ==================== */
+  .signal-map-bar {
+    background: #0f1218;
+    border-bottom: 1px solid #232834;
+    padding: 7px 14px;
+    display: flex; align-items: center; gap: 6px; overflow-x: auto;
+    white-space: nowrap;
+  }
+  .map-title {
+    font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--muted);
+    text-transform: uppercase; margin-right: 4px; flex-shrink: 0;
+  }
+  .map-endpoint {
+    background: #1a202c; border: 1px solid #334155; border-radius: 6px;
+    padding: 4px 9px; font-size: 11px; font-weight: 700; color: #e2e8f0;
+    display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  }
+  .map-endpoint.in { border-color: rgba(242,169,59,0.5); color: #fde68a; background: rgba(242,169,59,0.09); }
+  .map-endpoint.out { border-color: rgba(52,211,153,0.45); color: #a7f3d0; background: rgba(52,211,153,0.09); }
+  .map-endpoint.virt { border-color: rgba(56,189,248,0.5); color: #bae6fd; background: rgba(56,189,248,0.1); cursor: pointer; }
+
+  .map-node {
+    background: #1d222c; border: 1px solid #343c4d; border-radius: 6px;
+    padding: 3px 8px; font-size: 11px; font-weight: 700; color: #f1f5f9;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0;
+    transition: all 0.12s;
+  }
+  .map-node:hover { border-color: var(--amber); transform: translateY(-1px); }
+  .map-node.off { opacity: 0.45; text-decoration: line-through; }
+  .map-num {
+    width: 17px; height: 17px; border-radius: 50%; background: var(--amber); color: #141008;
+    font-size: 10px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .map-node.stereo .map-num { background: var(--cyan); color: #061824; }
+  .map-wire {
+    font-family: var(--mono); font-size: 11px; font-weight: 800; flex-shrink: 0;
+    color: var(--amber); letter-spacing: -1px;
+  }
+  .map-wire.stereo { color: var(--cyan); }
+
+  /* ==================== MAIN WORKSPACE ==================== */
+  .workspace { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+
+  /* Left Gear Library */
+  .sidebar {
+    width: 286px; background: #13161c; border-right: 1px solid #262b36;
+    display: flex; flex-direction: column; transition: width 0.2s; flex-shrink: 0;
+  }
+  .sidebar.collapsed { width: 0; border-right: none; overflow: hidden; }
+  .sidebar-head {
+    padding: 10px 12px 8px; border-bottom: 1px solid #232833;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .sidebar-head-top { display: flex; align-items: center; justify-content: space-between; }
+  .sidebar-head h3 { margin: 0; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--amber); }
+  .search-input { width: 100%; padding: 6px 9px; font-size: 12px; }
+  .insert-banner {
+    display: none; align-items: center; justify-content: space-between;
+    background: rgba(242,169,59,0.16); border: 1px solid var(--amber);
+    border-radius: 6px; padding: 6px 8px; font-size: 11px; color: #ffe1a8; font-weight: 700;
+  }
+  .insert-banner.active { display: flex; }
+
+  .cat-tabs {
+    display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px; border-bottom: 1px solid #222732;
+  }
+  .cat-tab {
+    font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 5px;
+    background: #1d212b; color: #9ba4b5; border: 1px solid #2c3240; cursor: pointer;
+  }
+  .cat-tab.active { background: var(--amber); color: #140f07; border-color: var(--amber); }
+
+  .lib-list {
+    flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .lib-item {
+    background: #1b1f27; border: 1px solid #2a303e; border-radius: 8px;
+    padding: 8px 10px; cursor: pointer; transition: all 0.13s;
+    display: flex; align-items: center; gap: 9px;
+  }
+  .lib-item:hover { border-color: var(--amber); background: #222733; transform: translateX(2px); }
+  .swatch { width: 11px; height: 38px; border-radius: 4px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.22); }
+  .lib-info { flex: 1; min-width: 0; }
+  .lib-name { font-size: 12px; font-weight: 700; color: #f3f5f8; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .lib-insp { font-size: 10px; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .lib-desc { font-size: 10px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+  .io-badge { font-size: 9px; padding: 1px 5px; border-radius: 3px; background: #262d3b; color: #9eb4d6; font-weight: 800; }
+  .io-badge.st { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+
+  /* ==================== PEDALBOARD STAGE WITH CABLES ==================== */
+  .stage-wrap {
+    flex: 1; overflow: auto; position: relative;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(242,169,59,0.06), transparent 55%),
+      repeating-linear-gradient(0deg, #121419 0px, #121419 24px, #0f1116 24px, #0f1116 26px);
+    padding: 22px 24px 48px;
+  }
+  .stage-legend {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 18px; padding: 8px 12px;
+    background: rgba(20, 23, 30, 0.82); border: 1px solid #252b36; border-radius: 8px;
+    font-size: 11px; color: var(--muted);
+  }
+  .legend-items { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .legend-chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .cable-swatch { width: 22px; height: 4px; border-radius: 2px; background: var(--amber); display: inline-block; }
+  .cable-swatch.st { height: 7px; background: linear-gradient(180deg, var(--cyan) 0 2.5px, transparent 2.5px 4.5px, var(--amber) 4.5px 7px); }
+
+  .rig-board {
+    display: flex; flex-wrap: wrap; align-items: center; row-gap: 28px; column-gap: 0px;
+  }
+  .empty-board {
+    width: 100%; padding: 60px 20px; text-align: center;
+    border: 2px dashed #2b313f; border-radius: 14px; color: var(--muted);
+  }
+
+  /* Terminal Input / Output Jack Boxes on the Board */
+  .board-terminal {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; padding: 14px 12px; border-radius: 10px; min-width: 108px; min-height: 120px;
+    background: linear-gradient(180deg, #1b2029, #12151b);
+    border: 1px solid #2f3746; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    text-align: center; position: relative;
+  }
+  .board-terminal.in { border-color: rgba(242,169,59,0.45); }
+  .board-terminal.out { border-color: rgba(52,211,153,0.45); }
+  .term-icon { font-size: 20px; }
+  .term-title { font-size: 11px; font-weight: 800; letter-spacing: 0.6px; color: #fff; }
+  .term-sub { font-size: 9.5px; color: var(--muted); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .term-virt-tag {
+    font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
+    background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4);
+  }
+
+  /* Patch Cable Connector between units */
+  .patch-cable {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 54px; flex-shrink: 0; position: relative; padding: 0 2px;
+  }
+  .cable-line {
+    width: 100%; height: 6px; border-radius: 3px; position: relative;
+    background: linear-gradient(90deg, #b87a1e, var(--amber), #ffd27d);
+    box-shadow: 0 2px 8px rgba(242,169,59,0.35);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .patch-cable.stereo .cable-line {
+    height: 11px;
+    background:
+      linear-gradient(90deg, #0ea5e9, var(--cyan)) top / 100% 4px no-repeat,
+      linear-gradient(90deg, #b87a1e, var(--amber)) bottom / 100% 4px no-repeat;
+    box-shadow: 0 2px 10px rgba(56,189,248,0.3);
+  }
+  .cable-arrow {
+    position: absolute; right: -4px; top: 50%; transform: translateY(-50%);
+    width: 0; height: 0;
+    border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+    border-left: 8px solid var(--amber);
+  }
+  .patch-cable.stereo .cable-arrow { border-left-color: var(--cyan); }
+  .cable-tag {
+    font-size: 8.5px; font-family: var(--mono); font-weight: 800; letter-spacing: 0.4px;
+    color: #d6a24a; margin-top: 6px;
+  }
+  .patch-cable.stereo .cable-tag { color: var(--cyan); }
+  .cable-insert {
+    position: absolute; top: -22px; width: 20px; height: 20px; border-radius: 50%;
+    background: #1b202a; color: var(--amber); border: 1px solid #3d4659;
+    font-size: 13px; font-weight: 900; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0.35; transition: all 0.14s;
+  }
+  .patch-cable:hover .cable-insert { opacity: 1; transform: scale(1.12); background: var(--amber); color: #140f07; border-color: var(--amber); }
+
+  /* ==================== HARDWARE CARDS ==================== */
+  .unit {
+    position: relative; border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.16);
+    transition: transform 0.15s, filter 0.15s, box-shadow 0.2s;
+    display: flex; flex-direction: column;
+  }
+  .unit.bypassed { filter: saturate(0.4) brightness(0.68); }
+  .unit.drag-over { outline: 2px dashed var(--amber); outline-offset: 4px; }
+  .unit.flash { box-shadow: 0 0 0 3px var(--amber), 0 0 28px rgba(242,169,59,0.65); }
+
+  /* 1/4" Jack Sockets on left (IN) and right (OUT) of every hardware unit */
+  .jack-in, .jack-out {
+    position: absolute; top: 50%; width: 7px; height: 26px; transform: translateY(-50%);
+    background: linear-gradient(180deg, #9aa2b1, #eef2f7, #555c69);
+    border: 1px solid #16181f; pointer-events: none; z-index: 5;
+  }
+  .jack-in { left: -6px; border-radius: 3px 0 0 3px; }
+  .jack-out { right: -6px; border-radius: 0 3px 3px 0; }
+
+  /* Order Number & Role Badge on top-left */
+  .slot-badge {
+    position: absolute; top: -12px; left: 10px; z-index: 10;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #141821; border: 1px solid #3a4254; border-radius: 999px;
+    padding: 2px 8px 2px 3px; font-size: 10px; font-weight: 800; color: #e2e8f0;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+  }
+  .slot-num {
+    width: 17px; height: 17px; border-radius: 50%; background: var(--amber); color: #140f07;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900;
+  }
+  .slot-badge.stereo .slot-num { background: var(--cyan); color: #051622; }
+  .slot-role { font-size: 9px; letter-spacing: 0.6px; color: #aeb7c7; text-transform: uppercase; }
+
+  .unit-tools {
+    position: absolute; top: -12px; right: 8px;
+    display: flex; gap: 3px; opacity: 0; transition: opacity 0.15s; z-index: 12;
+  }
+  .unit:hover .unit-tools { opacity: 1; }
+  .utool {
+    background: #151820; color: #dbe0ea; border: 1px solid #3c4354;
+    border-radius: 4px; width: 22px; height: 20px; font-size: 11px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .utool:hover { background: var(--amber); color: #111; border-color: var(--amber); }
+  .utool.del:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+  /* Corner screws */
+  .screw {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #d6dae2, #6f7582 70%, #30343b);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.6); pointer-events: none;
+  }
+  .screw::after {
+    content: ""; position: absolute; left: 1px; right: 1px; top: 3.5px; height: 1px;
+    background: rgba(0,0,0,0.55); transform: rotate(-28deg);
+  }
+  .s-tl { top: 7px; left: 7px; } .s-tr { top: 7px; right: 7px; }
+  .s-bl { bottom: 7px; left: 7px; } .s-br { bottom: 7px; right: 7px; }
+
+  .led {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #5b1818, #2a0909);
+    border: 1px solid rgba(0,0,0,0.65); flex-shrink: 0;
+  }
+  .led.on {
+    background: radial-gradient(circle at 35% 35%, #ff9988, #ff2211 55%, #a10900);
+    box-shadow: 0 0 10px 2px rgba(255,40,20,0.75);
+  }
+
+  /* PEDAL */
+  .unit-pedal {
+    min-width: 196px; padding: 16px 16px 14px;
+    border: 1px solid rgba(0,0,0,0.65);
+  }
+  .unit-pedal.style-2 {
+    background-image: linear-gradient(155deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.03) 48%, rgba(0,0,0,0.18) 100%);
+  }
+  .pedal-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 10px; padding: 0 6px; cursor: grab; gap: 10px;
+  }
+  .pedal-title { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; line-height: 1.1; }
+  .unit-pedal.style-1 .pedal-title { font-family: Georgia, serif; font-style: italic; font-size: 20px; }
+  .pedal-sub { font-size: 9px; font-weight: 700; letter-spacing: 1.2px; opacity: 0.78; margin-top: 2px; }
+  .controls-row {
+    display: flex; justify-content: center; align-items: flex-start; gap: 10px; flex-wrap: nowrap;
+    margin: 4px 0 12px;
+  }
+  .controls-row.dense { flex-wrap: wrap; max-width: 340px; }
+  .footswitch-wrap { margin-top: auto; display: flex; justify-content: center; padding-top: 4px; }
+  .footswitch {
+    width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+    background: radial-gradient(circle at 35% 30%, #f5f7fa 0%, #b5bac4 48%, #5e636e 85%, #2b2e34 100%);
+    border: 3px solid #353840;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.55), inset 0 1px 2px #fff;
+    transition: transform 0.06s;
+  }
+  .footswitch:active { transform: scale(0.92); }
+
+  /* AMP HEAD */
+  .unit-amp {
+    min-width: 500px; padding: 12px 12px 12px;
+    border: 2px solid #09090b;
+    background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 2px, transparent 2px, transparent 5px);
+  }
+  .amp-top {
+    height: 36px; border-radius: 6px; margin-bottom: 10px; padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between; cursor: grab;
+  }
+  .amp-top.amp-style-1 {
+    background: repeating-linear-gradient(45deg, #6e523a, #6e523a 6px, #4e3826 6px, #4e3826 12px);
+    border: 1px solid #2b1d12;
+  }
+  .amp-top.amp-style-2 {
+    background: repeating-linear-gradient(90deg, #989ba3, #989ba3 2px, #6c7078 2px, #6c7078 4px);
+    border: 1px solid #3c4048;
+  }
+  .amp-top.amp-style-3 {
+    background: linear-gradient(90deg, #1b1c20, #2c2f36, #1b1c20);
+    border: 1px solid #333;
+  }
+  .amp-logo {
+    font-family: Georgia, serif; font-style: italic; font-weight: 800; font-size: 20px;
+    color: #f0d48a; text-shadow: 0 2px 4px rgba(0,0,0,0.85); letter-spacing: 0.6px;
+  }
+  .amp-top.amp-style-3 .amp-logo { font-family: var(--font); font-style: normal; color: #e22822; letter-spacing: 2px; font-size: 18px; }
+  .amp-top.amp-style-2 .amp-logo { color: #16181c; text-shadow: 0 1px 0 rgba(255,255,255,0.65); }
+
+  .amp-panel {
+    border-radius: 7px; padding: 14px 16px 10px;
+    border: 1px solid rgba(0,0,0,0.5);
+    box-shadow: inset 0 2px 6px rgba(255,255,255,0.2), inset 0 -3px 8px rgba(0,0,0,0.25);
+    display: flex; flex-direction: column; flex: 1;
+  }
+  .amp-panel.amp-style-3 {
+    background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 3px, transparent 3px, transparent 14px);
+  }
+  .amp-sub { font-size: 9px; font-weight: 800; letter-spacing: 1.5px; opacity: 0.72; margin-top: auto; padding-top: 6px; }
+  .power-btn {
+    padding: 3px 10px; border-radius: 5px; font-size: 11px; font-weight: 800;
+    cursor: pointer; border: 1px solid rgba(0,0,0,0.6);
+    background: #23262d; color: #999;
+  }
+  .power-btn.on { background: var(--amber); color: #1a1106; box-shadow: 0 0 10px var(--amber-glow); }
+
+  /* CABINET */
+  .unit-cab {
+    min-width: 368px; padding: 14px 12px 12px; border: 2px solid #09090b;
+    flex-direction: row; gap: 14px;
+  }
+  .cab-grille {
+    width: 185px; min-height: 196px; border-radius: 6px; position: relative;
+    border: 2px solid #0a0a0c; overflow: hidden;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0 2px, transparent 2px 5px),
+      repeating-linear-gradient(90deg, rgba(0,0,0,0.28) 0 2px, transparent 2px 5px);
+    display: grid; place-items: center; padding: 10px; cursor: grab;
+  }
+  .cab-grille.cones-1 { grid-template-columns: 1fr; }
+  .cab-grille.cones-2 { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cab-grille.cones-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
+  .cone {
+    width: 100%; aspect-ratio: 1; max-width: 122px; border-radius: 50%;
+    background: radial-gradient(circle, #0e0e10 0%, #1c1c20 26%, #121215 30%, #242429 66%, #0b0b0d 100%);
+    border: 2px solid rgba(0,0,0,0.6); box-shadow: inset 0 0 14px rgba(0,0,0,0.85);
+    opacity: 0.74;
+  }
+  .cab-side { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .cab-ctrls { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+
+  /* ==================== KNOB & ENUM CONTROLS ==================== */
+  .ctrl { display: flex; flex-direction: column; align-items: center; min-width: 60px; }
+  .knob-wrap {
+    position: relative; width: 56px; height: 56px; cursor: ns-resize;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .knob-wrap.sm { width: 42px; height: 42px; }
+  .knob-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .knob-cap {
+    width: 36px; height: 36px; border-radius: 50%; position: relative;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.58), inset 0 1px 2px rgba(255,255,255,0.28);
+  }
+  .knob-wrap.sm .knob-cap { width: 28px; height: 28px; }
+  .knob-cap.k-0 { background: radial-gradient(circle at 35% 30%, #444752, #181a20 75%); border: 2px solid #0d0e11; }
+  .knob-cap.k-1 { background: radial-gradient(circle at 35% 30%, #f5f0dc, #c4bc9e 75%); border: 2px solid #8a8268; }
+  .knob-cap.k-2 { background: radial-gradient(circle at 35% 30%, #eef1f6, #9197a3 75%); border: 2px solid #565b66; }
+  .knob-cap.k-3 { background: radial-gradient(circle at 35% 30%, #f7dfa0, #b88b32 75%); border: 2px solid #6b4e16; }
+  .knob-cap.k-4 { background: radial-gradient(circle at 35% 30%, #2a2c32, #0d0e11 70%); border: 3px solid #bfc4ce; }
+  .knob-cap.k-5 { background: radial-gradient(circle at 35% 30%, #d9382e, #7c140e 75%); border: 2px solid #4a0a07; }
+
+  .knob-ptr {
+    position: absolute; left: 50%; top: 3px; width: 3px; height: 12px;
+    border-radius: 2px; transform: translateX(-50%); background: #fff;
+  }
+  .knob-wrap.sm .knob-ptr { height: 9px; width: 2.5px; top: 2px; }
+  .knob-cap.k-1 .knob-ptr, .knob-cap.k-2 .knob-ptr, .knob-cap.k-3 .knob-ptr { background: #1a1510; }
+
+  .ctrl-label { font-size: 9px; font-weight: 800; letter-spacing: 0.5px; margin-top: 2px; text-align: center; text-transform: uppercase; }
+  .ctrl-val { font-size: 9.5px; font-family: var(--mono); opacity: 0.8; margin-top: 1px; }
+  .enum-lcd {
+    min-width: 74px; padding: 6px 8px; border-radius: 5px;
+    background: #0d1610; border: 1px solid #223d2a;
+    color: #55f27c; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    text-align: center; cursor: pointer; margin: 11px 0 7px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.8);
+    text-shadow: 0 0 6px rgba(85,242,124,0.45);
+  }
+  .enum-lcd:hover { border-color: #55f27c; color: #9effb6; }
+
+  /* ==================== MODAL ==================== */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 630px; max-width: 94vw; max-height: 90vh; overflow-y: auto;
+    background: #171a21; border: 1px solid #323948; border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.75); padding: 20px 22px;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #282e3b; padding-bottom: 12px; margin-bottom: 14px;
+  }
+  .modal-head h2 { margin: 0; font-size: 16px; color: #fff; }
+  .route-diagram {
+    display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    background: #101319; border: 1px solid #272d3a; border-radius: 10px;
+    padding: 10px; margin-bottom: 14px; font-size: 11px; font-weight: 700;
+  }
+  .rd-box { padding: 4px 9px; border-radius: 6px; background: #1d222d; border: 1px solid #343d4f; }
+  .rd-box.in { border-color: var(--amber); color: #fde68a; }
+  .rd-box.mon { border-color: var(--green); color: #a7f3d0; }
+  .rd-box.virt { border-color: var(--cyan); color: #bae6fd; }
+
+  .field { margin-bottom: 13px; display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 700; color: #d0d6e2; }
+  .field select { width: 100%; padding: 8px 10px; font-size: 13px; }
+  .hint { font-size: 11px; color: var(--muted); line-height: 1.45; }
+
+  .virt-card {
+    background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.32);
+    border-radius: 10px; padding: 13px 14px; margin: 14px 0;
+  }
+  .virt-card h4 { margin: 0 0 6px; font-size: 13px; color: #8cc9ff; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; margin: 6px 0; }
+  .check-row input { accent-color: var(--cyan); width: 15px; height: 15px; }
+
+  .modal-foot {
+    display: flex; justify-content: flex-end; gap: 8px;
+    border-top: 1px solid #282e3b; padding-top: 14px; margin-top: 14px;
+  }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 20px; z-index: 200;
+    background: #1f2430; color: #fff; border: 1px solid var(--amber);
+    border-radius: 8px; padding: 9px 14px; font-size: 12px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55); opacity: 0; pointer-events: none;
+    transform: translateY(10px); transition: all 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">TONERACK STANDALONE</span>
+      <span class="brand-title">🎸 Guitar Rig Pro</span>
+    </div>
+
+    <button class="btn" id="btnToggleLib" title="Mostrar u ocultar catálogo de 42 pedales y amplis">🧩 Equipo (42)</button>
+
+    <div class="preset-group">
+      <select id="presetSelect" title="Seleccionar preset"></select>
+      <button class="btn sm" id="btnSavePreset" title="Guardar preset actual como .rack">💾 Guardar</button>
+      <button class="btn sm" id="btnImportRack" title="Importar archivo .rack de REAPER ToneRack">📂 .rack</button>
+      <button class="btn sm danger" id="btnClearRack" title="Vaciar todos los bloques del rack">🗑️</button>
+    </div>
+
+    <button class="btn" id="btnTestRiff" title="Inyecta un riff limpio de guitarra por la entrada para probar tu cadena">🎸 Probar Riff</button>
+    <button class="btn rec" id="btnRecord" title="Grabar audio estéreo en WAV (32-bit float)">● Grabar WAV</button>
+
+    <div class="spacer"></div>
+
+    <div class="pill ok" id="pillLatency" title="Configurar dispositivos de audio y latencia">
+      <span class="dot"></span><span id="lblLatency">Audio...</span>
+    </div>
+    <div class="pill warn" id="pillVirtual" title="Configurar salida virtual para grabar ya modulado en otros programas">
+      <span class="dot"></span><span id="lblVirtual">Salida Virtual: OFF</span>
+    </div>
+    <button class="btn primary" id="btnAudioModal">⚙️ Audio y Cable Virtual</button>
+  </header>
+
+  <!-- SIGNAL / METERS / TUNER / BACKING STRIP -->
+  <section class="rackbar">
+    <div class="io-ctrl">
+      <span class="mini-label">Entrada</span>
+      <div class="seg-group" id="inSelGroup">
+        <button class="seg-btn active" data-val="0">IN 1</button>
+        <button class="seg-btn" data-val="1">IN 2</button>
+        <button class="seg-btn" data-val="2">L+R</button>
+      </div>
+    </div>
+
+    <div class="io-ctrl" id="inGainSlot"></div>
+
+    <div class="meters">
+      <div class="meter-row">
+        <span class="meter-lbl">IN</span>
+        <div class="meter-track"><div class="meter-fill" id="meterIn"></div></div>
+      </div>
+      <div class="meter-row">
+        <span class="meter-lbl">OUT</span>
+        <div class="meter-track"><div class="meter-fill" id="meterOut"></div></div>
+      </div>
+    </div>
+    <div class="clip-led" id="clipLed" title="Indicador de saturación (clic para limpiar)">CLIP</div>
+
+    <div class="io-ctrl" id="outVolSlot"></div>
+
+    <button class="btn sm" id="btnBypassAll" title="Comparar señal limpia directa (DRY) contra tu rack completo (WET)">⚡ A/B Bypass</button>
+
+    <!-- CHROMATIC TUNER -->
+    <div class="tuner-box">
+      <div class="tuner-note" id="tunerNote">--</div>
+      <div class="tuner-scale">
+        <div class="tuner-bar">
+          <div class="tuner-center"></div>
+          <div class="tuner-needle" id="tunerNeedle"></div>
+        </div>
+        <div class="tuner-meta">
+          <span id="tunerFreq">Afinador</span>
+          <span id="tunerCents">0 ct</span>
+        </div>
+      </div>
+      <button class="btn sm" id="btnTunerMute" title="Silenciar salida mientras afinas">🔇 Mute</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <!-- BACKING TRACK -->
+    <div class="backing-box">
+      <button class="btn sm" id="btnLoadBacking" title="Cargar pista de acompañamiento (.wav)">🎵 Pista</button>
+      <span class="backing-name" id="backingName">Sin pista WAV</span>
+      <button class="btn sm icon" id="btnBackPlay" title="Reproducir / Pausar">▶</button>
+      <button class="btn sm icon" id="btnBackRew" title="Volver al inicio">⏮</button>
+      <button class="btn sm icon active" id="btnBackLoop" title="Bucle infinito">🔁</button>
+      <input type="range" class="range-sm" id="backVol" min="0" max="150" value="75" title="Volumen de la pista" />
+    </div>
+  </section>
+
+  <!-- INTERACTIVE LIVE SIGNAL FLOW MAP -->
+  <nav class="signal-map-bar" id="signalMap"></nav>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <!-- GEAR LIBRARY -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <div class="sidebar-head-top">
+          <h3>Biblioteca de Equipo</h3>
+          <span class="mini-label" id="libCount">42 bloques</span>
+        </div>
+        <input type="search" class="search-input" id="libSearch" placeholder="🔍 Buscar pedal, ampli o marca (Marshall, Klon, 5150...)" />
+        <div class="insert-banner" id="insertBanner">
+          <span id="insertBannerText">📍 Insertando en #1</span>
+          <button class="btn sm" id="btnCancelInsert">✕</button>
+        </div>
+      </div>
+      <div class="cat-tabs" id="catTabs"></div>
+      <div class="lib-list" id="libList"></div>
+    </aside>
+
+    <!-- RIG STAGE -->
+    <main class="stage-wrap">
+      <div class="stage-legend">
+        <div class="legend-items">
+          <span><b>Orden de señal:</b> de izquierda a derecha (#1 → #N). Arrastra cualquier unidad o pulsa <b>+</b> en un cable para insertar en medio.</span>
+        </div>
+        <div class="legend-items">
+          <span class="legend-chip"><span class="cable-swatch"></span> Cable MONO</span>
+          <span class="legend-chip"><span class="cable-swatch st"></span> Cable ESTÉREO L/R</span>
+        </div>
+      </div>
+      <div class="rig-board" id="rigBoard"></div>
+    </main>
+  </div>
+</div>
+
+<!-- AUDIO & VIRTUAL OUTPUT MODAL -->
+<div class="modal-backdrop" id="audioModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>⚙️ Configuración de Audio y Salida Virtual</h2>
+      <button class="btn sm" id="btnCloseAudio">✕ Cerrar</button>
+    </div>
+
+    <div class="route-diagram">
+      <span class="rd-box in">🎸 Guitarra</span>
+      <span>➔</span>
+      <span class="rd-box">⚡ ToneRack DSP</span>
+      <span>➔</span>
+      <span class="rd-box mon">🎧 Tus Cascos</span>
+      <span>+</span>
+      <span class="rd-box virt">🎙️ Cable Virtual ➔ Audacity / OBS / Discord</span>
+    </div>
+
+    <div class="field">
+      <label>🎸 Entrada de Guitarra (Interfaz USB / Micrófono)</label>
+      <select id="selInput"></select>
+      <span class="hint">Detecta automáticamente interfaces como <b>USB Audio CODEC</b>, Focusrite, Behringer, etc.</span>
+    </div>
+
+    <div class="field">
+      <label>🎧 Salida Principal (Monitorización en tiempo real)</label>
+      <select id="selOutput"></select>
+      <span class="hint">Por donde te escuchas al tocar. Para la latencia más baja usa auriculares por cable o la salida de tu interfaz USB.</span>
+    </div>
+
+    <div class="field">
+      <label>⚡ Tamaño de Búfer (Latencia)</label>
+      <select id="selBuffer">
+        <option value="64">64 muestras (~1.3 ms — Ultra-baja)</option>
+        <option value="128">128 muestras (~2.7 ms — Recomendada)</option>
+        <option value="256">256 muestras (~5.3 ms — Muy estable)</option>
+        <option value="512">512 muestras (~10.7 ms — Segura)</option>
+        <option value="0">Auto (Mínima nativa de Windows)</option>
+      </select>
+    </div>
+
+    <div class="virt-card">
+      <h4>🎙️ Salida Virtual (Señal de Guitarra ya Modulada para Otros Programas)</h4>
+      <p class="hint" style="margin:0 0 10px">
+        Envía tu guitarra procesada simultáneamente a un <b>Cable de Audio Virtual</b> (como <b>VB-Cable</b>) para que en
+        <b>Audacity, OBS, Discord, navegador o cualquier grabadora</b> solo tengas que elegir <code>CABLE Output</code> como micrófono y ya entre modulada sin abrir REAPER.
+      </p>
+      <label class="check-row">
+        <input type="checkbox" id="chkVirtualEnabled" />
+        <span>Activar Doble Salida Simultánea (Monitor + Cable Virtual)</span>
+      </label>
+      <div class="field" style="margin-top:8px; margin-bottom:8px;">
+        <select id="selVirtualOutput"></select>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="chkVirtualBacking" />
+        <span>Incluir Backing Track en la Salida Virtual (desmarcado = solo tu guitarra modulada)</span>
+      </label>
+      <div style="margin-top:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button class="btn sm" id="btnOpenVbCable">⬇️ Cable Virtual (VB-Cable / BlackHole / PipeWire)</button>
+        <button class="btn sm" id="btnRefreshDevices">🔄 Re-escanear dispositivos</button>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn" id="btnCancelAudio">Cancelar</button>
+      <button class="btn primary" id="btnApplyAudio">Aplicar y Reiniciar Audio</button>
+    </div>
+  </div>
+</div>
+
+<!-- SAVE PRESET MODAL -->
+<div class="modal-backdrop" id="saveModal">
+  <div class="modal" style="width:420px;">
+    <div class="modal-head">
+      <h2>💾 Guardar Rack (.rack)</h2>
+      <button class="btn sm" id="btnCloseSave">✕</button>
+    </div>
+    <div class="field">
+      <label>Nombre del Preset</label>
+      <input type="text" id="saveNameInput" placeholder="Ej. Mi Solo Metal" />
+      <span class="hint">Se guardará en la carpeta <code>Presets</code> en formato <code>.rack</code> (100 % compatible con ToneRack en REAPER).</span>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCancelSave">Cancelar</button>
+      <button class="btn primary" id="btnConfirmSave">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const CAT_NAMES = {
+    all: "Todos",
+    dynamics: "Dinámica",
+    drive: "Drive / Fuzz",
+    amp: "Amplis",
+    cab: "Pafles",
+    modulation: "Modulación",
+    time: "Delay / Reverb"
+  };
+
+  const ROLE_LABEL = {
+    dynamics: "DINÁMICA",
+    drive: "DRIVE",
+    amp: "AMPLI",
+    cab: "PAFLE",
+    modulation: "MOD",
+    time: "ESPACIO"
+  };
+
+  let state = {
+    catalog: [],
+    catalogMap: {},
+    presets: [],
+    activePresetId: "",
+    rackName: "Classic Rock",
+    in_sel: 0,
+    in_gain_db: 0,
+    out_vol_db: 0,
+    tuner_mute: false,
+    bypass_all: false,
+    slots: [],
+    devices: { inputs: [], outputs: [], has_virtual_cable: false },
+    routing: {},
+    activeCategory: "all",
+    searchQuery: "",
+    insertAtIndex: null,
+    telemetry: {}
+  };
+
+  let dragFromIndex = null;
+  let toastTimer = null;
+
+  function ipc(action, payload = {}) {
+    if (window.ipc && window.ipc.postMessage) {
+      window.ipc.postMessage(JSON.stringify({ action, ...payload }));
+    }
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+
+  function formatParam(val, fmt) {
+    if (!fmt || fmt === "%s") return String(val);
+    let out = fmt.replace("%%", "%");
+    out = out.replace(/%\.(\d+)f/, (_, dec) => Number(val).toFixed(Number(dec)));
+    return out;
+  }
+
+  function shortDevName(name, fallback) {
+    if (!name || name === "__none__") return fallback;
+    return name.length > 22 ? name.slice(0, 21) + "…" : name;
+  }
+
+  function setInsertPosition(idx) {
+    state.insertAtIndex = idx;
+    const banner = document.getElementById("insertBanner");
+    if (idx !== null) {
+      document.getElementById("sidebar").classList.remove("collapsed");
+      document.getElementById("insertBannerText").textContent = `📍 Insertando en posición #${idx + 1}`;
+      banner.classList.add("active");
+      document.getElementById("libSearch").focus();
+    } else {
+      banner.classList.remove("active");
+    }
+  }
+
+  function sendHeader() {
+    ipc("set_header", {
+      in_sel: state.in_sel,
+      in_gain_db: state.in_gain_db,
+      out_vol_db: state.out_vol_db,
+      tuner_mute: state.tuner_mute,
+      bypass_all: state.bypass_all
+    });
+  }
+
+  // ==================== KNOB WIDGET ====================
+  function createKnobElement({ value, min, max, defVal, label, fmt, style = 0, small = false, accent = "#f2a93b", onChange }) {
+    const wrap = document.createElement("div");
+    wrap.className = "ctrl";
+
+    const kw = document.createElement("div");
+    kw.className = "knob-wrap" + (small ? " sm" : "");
+
+    const size = small ? 42 : 56;
+    const cx = size / 2, cy = size / 2, r = small ? 18 : 24;
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "knob-svg");
+    svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+
+    const track = document.createElementNS(svgNS, "path");
+    const arc = document.createElementNS(svgNS, "path");
+    const arcPath = (t) => {
+      const startDeg = -225;
+      const endDeg = -225 + 270 * Math.max(0.001, Math.min(1, t));
+      const rad = (d) => d * Math.PI / 180;
+      const x1 = cx + r * Math.cos(rad(startDeg));
+      const y1 = cy + r * Math.sin(rad(startDeg));
+      const x2 = cx + r * Math.cos(rad(endDeg));
+      const y2 = cy + r * Math.sin(rad(endDeg));
+      const large = (endDeg - startDeg) > 180 ? 1 : 0;
+      return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+    };
+    track.setAttribute("d", arcPath(1));
+    track.setAttribute("fill", "none");
+    track.setAttribute("stroke", "rgba(0,0,0,0.38)");
+    track.setAttribute("stroke-width", small ? "2.5" : "3");
+    track.setAttribute("stroke-linecap", "round");
+
+    arc.setAttribute("fill", "none");
+    arc.setAttribute("stroke", accent);
+    arc.setAttribute("stroke-width", small ? "2.5" : "3");
+    arc.setAttribute("stroke-linecap", "round");
+
+    svg.appendChild(track);
+    svg.appendChild(arc);
+
+    const cap = document.createElement("div");
+    cap.className = `knob-cap k-${style}`;
+    const ptr = document.createElement("div");
+    ptr.className = "knob-ptr";
+    cap.appendChild(ptr);
+
+    kw.appendChild(svg);
+    kw.appendChild(cap);
+
+    const lblEl = document.createElement("div");
+    lblEl.className = "ctrl-label";
+    lblEl.textContent = label;
+
+    const valEl = document.createElement("div");
+    valEl.className = "ctrl-val";
+
+    let cur = value;
+    function renderVal(v) {
+      cur = Math.max(min, Math.min(max, v));
+      const t = (cur - min) / (max - min || 1);
+      const deg = -135 + t * 270;
+      cap.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+      arc.setAttribute("d", arcPath(t));
+      valEl.textContent = formatParam(cur, fmt);
+    }
+    renderVal(cur);
+
+    let dragging = false, startY = 0, startVal = cur;
+    kw.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      dragging = true;
+      startY = e.clientY;
+      startVal = cur;
+      const onMove = (ev) => {
+        if (!dragging) return;
+        const dy = startY - ev.clientY;
+        const scale = (ev.ctrlKey || ev.shiftKey) ? 900 : 170;
+        const next = Math.max(min, Math.min(max, startVal + (dy / scale) * (max - min)));
+        renderVal(next);
+        onChange(next);
+      };
+      const onUp = () => {
+        dragging = false;
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+      };
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    });
+
+    kw.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const step = (e.ctrlKey || e.shiftKey) ? 0.005 : 0.025;
+      const dir = e.deltaY < 0 ? 1 : -1;
+      const next = Math.max(min, Math.min(max, cur + dir * step * (max - min)));
+      renderVal(next);
+      onChange(next);
+    }, { passive: false });
+
+    kw.addEventListener("dblclick", () => {
+      renderVal(defVal);
+      onChange(defVal);
+    });
+
+    wrap.appendChild(kw);
+    wrap.appendChild(lblEl);
+    wrap.appendChild(valEl);
+    return wrap;
+  }
+
+  // ==================== RENDER HEADER CONTROLS ====================
+  function renderHeaderControls() {
+    document.querySelectorAll("#inSelGroup .seg-btn").forEach((b) => {
+      b.classList.toggle("active", Number(b.dataset.val) === state.in_sel);
+    });
+
+    const inSlot = document.getElementById("inGainSlot");
+    inSlot.innerHTML = "";
+    inSlot.appendChild(createKnobElement({
+      value: state.in_gain_db, min: -24, max: 24, defVal: 0,
+      label: "IN GAIN", fmt: "%.1f dB", style: 0, small: true,
+      onChange: (v) => { state.in_gain_db = v; sendHeader(); }
+    }));
+
+    const outSlot = document.getElementById("outVolSlot");
+    outSlot.innerHTML = "";
+    outSlot.appendChild(createKnobElement({
+      value: state.out_vol_db, min: -48, max: 12, defVal: 0,
+      label: "MASTER", fmt: "%.1f dB", style: 0, small: true,
+      onChange: (v) => { state.out_vol_db = v; sendHeader(); }
+    }));
+
+    document.getElementById("btnTunerMute").classList.toggle("active", state.tuner_mute);
+    const bpBtn = document.getElementById("btnBypassAll");
+    bpBtn.classList.toggle("bypass-on", state.bypass_all);
+    bpBtn.textContent = state.bypass_all ? "⚡ DRY (BYPASS)" : "⚡ A/B Bypass";
+  }
+
+  // ==================== RENDER LIBRARY (42 BLOCKS + SEARCH) ====================
+  function renderLibrary() {
+    document.getElementById("btnToggleLib").textContent = `🧩 Equipo (${state.catalog.length})`;
+
+    const tabs = document.getElementById("catTabs");
+    tabs.innerHTML = "";
+    Object.entries(CAT_NAMES).forEach(([k, label]) => {
+      const cnt = k === "all" ? state.catalog.length : state.catalog.filter((b) => b.category === k).length;
+      const btn = document.createElement("button");
+      btn.className = "cat-tab" + (state.activeCategory === k ? " active" : "");
+      btn.textContent = `${label} (${cnt})`;
+      btn.onclick = () => { state.activeCategory = k; renderLibrary(); };
+      tabs.appendChild(btn);
+    });
+
+    const q = state.searchQuery.trim().toLowerCase();
+    const list = document.getElementById("libList");
+    list.innerHTML = "";
+    const filtered = state.catalog.filter((b) => {
+      const catOk = state.activeCategory === "all" || b.category === state.activeCategory;
+      if (!catOk) return false;
+      if (!q) return true;
+      return (
+        b.name.toLowerCase().includes(q) ||
+        b.sub.toLowerCase().includes(q) ||
+        b.inspired.toLowerCase().includes(q) ||
+        b.description.toLowerCase().includes(q)
+      );
+    });
+    document.getElementById("libCount").textContent = `${filtered.length} de ${state.catalog.length}`;
+
+    filtered.forEach((b) => {
+      const item = document.createElement("div");
+      item.className = "lib-item";
+      item.title = state.insertAtIndex !== null
+        ? `Clic para insertar en posición #${state.insertAtIndex + 1}`
+        : "Clic para añadir al final del rack";
+      const swColor = b.ui.kind === "amp" ? (b.ui.panel || b.ui.body) : b.ui.body;
+      item.innerHTML = `
+        <div class="swatch" style="background:${swColor}"></div>
+        <div class="lib-info">
+          <div class="lib-name">
+            <span>${b.name}</span>
+            <span class="io-badge ${b.io === "stereo" ? "st" : ""}">${b.io === "stereo" ? "ESTÉREO" : "MONO"}</span>
+          </div>
+          <div class="lib-insp">★ ${b.inspired}</div>
+          <div class="lib-desc">${b.description}</div>
+        </div>
+      `;
+      item.onclick = () => {
+        const payload = { block_id: b.id };
+        if (state.insertAtIndex !== null) {
+          payload.index = state.insertAtIndex;
+          setInsertPosition(null);
+        }
+        ipc("add_block", payload);
+      };
+      list.appendChild(item);
+    });
+  }
+
+  // ==================== RENDER PRESETS ====================
+  function renderPresets() {
+    const sel = document.getElementById("presetSelect");
+    sel.innerHTML = "";
+    state.presets.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = (p.factory ? "★ " : "👤 ") + p.name;
+      if (p.id === state.activePresetId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  // ==================== BUILD PATCH CABLE ELEMENT ====================
+  function createPatchCable(isStereo, insertIdx) {
+    const cable = document.createElement("div");
+    cable.className = "patch-cable" + (isStereo ? " stereo" : "");
+    cable.innerHTML = `
+      <button class="cable-insert" title="Insertar un bloque aquí (posición #${insertIdx + 1})">+</button>
+      <div class="cable-line"><div class="cable-arrow"></div></div>
+      <div class="cable-tag">${isStereo ? "ESTÉREO" : "MONO"}</div>
+    `;
+    cable.querySelector(".cable-insert").onclick = () => setInsertPosition(insertIdx);
+    return cable;
+  }
+
+  // ==================== RENDER INTERACTIVE MAP & CONNECTED BOARD ====================
+  function renderBoard() {
+    // 1) Interactive Top Signal Map
+    const map = document.getElementById("signalMap");
+    map.innerHTML = `<span class="map-title">Ruta de Señal:</span>`;
+
+    const inEp = document.createElement("span");
+    inEp.className = "map-endpoint in";
+    inEp.textContent = `🎸 ${shortDevName(state.routing.input_device, "Guitarra IN")}`;
+    map.appendChild(inEp);
+
+    let stereoActive = false;
+    state.slots.forEach((slot, idx) => {
+      const meta = state.catalogMap[slot.block_id];
+      if (!meta) return;
+      const wire = document.createElement("span");
+      wire.className = "map-wire" + (stereoActive ? " stereo" : "");
+      wire.textContent = stereoActive ? "══▶" : "━━▶";
+      map.appendChild(wire);
+
+      if (meta.io === "stereo") stereoActive = true;
+
+      const node = document.createElement("span");
+      node.className = "map-node" + (slot.on ? "" : " off") + (stereoActive ? " stereo" : "");
+      node.title = `Clic para localizar #${idx + 1} ${meta.name} (${meta.inspired})`;
+      node.innerHTML = `<span class="map-num">${idx + 1}</span><span>${meta.name}</span>`;
+      node.onclick = () => {
+        const el = document.getElementById(`unit-${slot.uid}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+          el.classList.add("flash");
+          setTimeout(() => el.classList.remove("flash"), 800);
+        }
+      };
+      map.appendChild(node);
+    });
+
+    const outWire = document.createElement("span");
+    outWire.className = "map-wire" + (stereoActive ? " stereo" : "");
+    outWire.textContent = stereoActive ? "══▶" : "━━▶";
+    map.appendChild(outWire);
+
+    const outEp = document.createElement("span");
+    outEp.className = "map-endpoint out";
+    outEp.textContent = `🎧 ${shortDevName(state.routing.output_device, "Monitor")}`;
+    map.appendChild(outEp);
+
+    const virtEp = document.createElement("span");
+    virtEp.className = "map-endpoint virt";
+    virtEp.textContent = state.routing.virtual_enabled
+      ? `+ 🎙️ ${shortDevName(state.routing.virtual_output_device, "Cable Virtual")}`
+      : "+ 🎙️ Configurar Salida Virtual";
+    virtEp.onclick = () => document.getElementById("btnAudioModal").click();
+    map.appendChild(virtEp);
+
+    // 2) Connected Skeuomorphic Pedalboard
+    const board = document.getElementById("rigBoard");
+    board.innerHTML = "";
+    if (!state.slots.length) {
+      board.innerHTML = `
+        <div class="empty-board">
+          <h3>Tu rack está vacío</h3>
+          <p>Elige uno de los <b>12 presets míticos</b> arriba o haz clic en cualquiera de los <b>42 bloques</b> de la biblioteca izquierda para empezar a conectar tu cadena.</p>
+        </div>`;
+      return;
+    }
+
+    // Input Terminal Box
+    const inTerm = document.createElement("div");
+    inTerm.className = "board-terminal in";
+    inTerm.innerHTML = `
+      <div class="term-icon">🎸</div>
+      <div class="term-title">ENTRADA</div>
+      <div class="term-sub" title="${state.routing.input_device || ""}">${shortDevName(state.routing.input_device, "Guitarra / Riff")}</div>
+      <div class="jack-out"></div>
+    `;
+    board.appendChild(inTerm);
+
+    let boardStereo = false;
+    state.slots.forEach((slot, idx) => {
+      const meta = state.catalogMap[slot.block_id];
+      if (!meta) return;
+
+      // Cable into this unit
+      board.appendChild(createPatchCable(boardStereo, idx));
+
+      if (meta.io === "stereo") boardStereo = true;
+
+      const unit = document.createElement("div");
+      unit.id = `unit-${slot.uid}`;
+      unit.className = `unit unit-${meta.ui.kind} style-${meta.ui.style}${slot.on ? "" : " bypassed"}`;
+      unit.draggable = true;
+      unit.title = `Inspirado en: ${meta.inspired}`;
+
+      unit.addEventListener("dragstart", (e) => {
+        dragFromIndex = idx;
+        e.dataTransfer.effectAllowed = "move";
+      });
+      unit.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        unit.classList.add("drag-over");
+      });
+      unit.addEventListener("dragleave", () => unit.classList.remove("drag-over"));
+      unit.addEventListener("drop", (e) => {
+        e.preventDefault();
+        unit.classList.remove("drag-over");
+        if (dragFromIndex !== null && dragFromIndex !== idx) {
+          ipc("move_slot", { from: dragFromIndex, to: idx });
+        }
+        dragFromIndex = null;
+      });
+
+      // Physical 1/4" IN & OUT Jack Sockets
+      const jIn = document.createElement("div"); jIn.className = "jack-in";
+      const jOut = document.createElement("div"); jOut.className = "jack-out";
+      unit.appendChild(jIn);
+      unit.appendChild(jOut);
+
+      // Step Number & Role Badge
+      const badge = document.createElement("div");
+      badge.className = "slot-badge" + (boardStereo ? " stereo" : "");
+      badge.innerHTML = `<span class="slot-num">${idx + 1}</span><span class="slot-role">${ROLE_LABEL[meta.category] || meta.category}${meta.io === "stereo" ? " · ST" : ""}</span>`;
+      unit.appendChild(badge);
+
+      // Floating tools
+      const tools = document.createElement("div");
+      tools.className = "unit-tools";
+      tools.innerHTML = `
+        <button class="utool" title="Mover a la izquierda">◀</button>
+        <button class="utool" title="Mover a la derecha">▶</button>
+        <button class="utool del" title="Quitar bloque">✕</button>
+      `;
+      const [btnL, btnR, btnDel] = tools.querySelectorAll("button");
+      btnL.onclick = (e) => { e.stopPropagation(); if (idx > 0) ipc("move_slot", { from: idx, to: idx - 1 }); };
+      btnR.onclick = (e) => { e.stopPropagation(); if (idx < state.slots.length - 1) ipc("move_slot", { from: idx, to: idx + 1 }); };
+      btnDel.onclick = (e) => { e.stopPropagation(); ipc("remove_slot", { uid: slot.uid }); };
+      unit.appendChild(tools);
+
+      const accent = (meta.ui.kind === "amp" && meta.ui.style === 3) ? "#ef3b2d" : "#f2a93b";
+
+      const buildParamControl = (pm, pIdx) => {
+        const val = slot.params[pIdx] ?? pm.default;
+        if (pm.kind === "enum") {
+          const box = document.createElement("div");
+          box.className = "ctrl";
+          const lcd = document.createElement("div");
+          lcd.className = "enum-lcd";
+          const updateText = (v) => {
+            const oi = Math.max(0, Math.min(pm.options.length - 1, Math.round(v)));
+            lcd.textContent = pm.options[oi] || String(oi);
+          };
+          updateText(val);
+          lcd.onclick = () => {
+            const next = (Math.round(slot.params[pIdx]) + 1) % pm.options.length;
+            slot.params[pIdx] = next;
+            updateText(next);
+            ipc("set_param", { uid: slot.uid, param_idx: pIdx, value: next });
+            if (meta.ui.kind === "cab" && (pm.id === "type" || pm.id === "cab")) renderBoard();
+          };
+          lcd.oncontextmenu = (e) => {
+            e.preventDefault();
+            const next = (Math.round(slot.params[pIdx]) + pm.options.length - 1) % pm.options.length;
+            slot.params[pIdx] = next;
+            updateText(next);
+            ipc("set_param", { uid: slot.uid, param_idx: pIdx, value: next });
+            if (meta.ui.kind === "cab" && (pm.id === "type" || pm.id === "cab")) renderBoard();
+          };
+          const lbl = document.createElement("div");
+          lbl.className = "ctrl-label";
+          lbl.textContent = pm.label;
+          box.appendChild(lcd);
+          box.appendChild(lbl);
+          return box;
+        }
+        return createKnobElement({
+          value: val, min: pm.min, max: pm.max, defVal: pm.default,
+          label: pm.label, fmt: pm.fmt, style: meta.ui.knob,
+          small: meta.params.length >= 6 && meta.ui.kind === "pedal",
+          accent,
+          onChange: (v) => {
+            slot.params[pIdx] = v;
+            ipc("set_param", { uid: slot.uid, param_idx: pIdx, value: v });
+          }
+        });
+      };
+
+      if (meta.ui.kind === "pedal") {
+        unit.style.backgroundColor = meta.ui.body;
+        unit.style.color = meta.ui.text;
+        unit.insertAdjacentHTML("beforeend", `<span class="screw s-tl"></span><span class="screw s-tr"></span><span class="screw s-bl"></span><span class="screw s-br"></span>`);
+
+        const head = document.createElement("div");
+        head.className = "pedal-head";
+        head.innerHTML = `
+          <div>
+            <div class="pedal-title">${meta.name.toUpperCase()}</div>
+            <div class="pedal-sub">${meta.sub}</div>
+          </div>
+          <div class="led ${slot.on ? "on" : ""}"></div>
+        `;
+        unit.appendChild(head);
+
+        const row = document.createElement("div");
+        row.className = "controls-row" + (meta.params.length > 4 ? " dense" : "");
+        meta.params.forEach((pm, pIdx) => row.appendChild(buildParamControl(pm, pIdx)));
+        unit.appendChild(row);
+
+        const fw = document.createElement("div");
+        fw.className = "footswitch-wrap";
+        const sw = document.createElement("div");
+        sw.className = "footswitch";
+        sw.title = "Activar / Desactivar pedal (Bypass)";
+        sw.onclick = () => {
+          slot.on = !slot.on;
+          ipc("set_bypass", { uid: slot.uid, on: slot.on });
+          renderBoard();
+        };
+        fw.appendChild(sw);
+        unit.appendChild(fw);
+
+      } else if (meta.ui.kind === "amp") {
+        unit.style.backgroundColor = meta.ui.body;
+        const top = document.createElement("div");
+        top.className = `amp-top amp-style-${meta.ui.style}`;
+        top.innerHTML = `
+          <span class="amp-logo">${meta.name}</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="led ${slot.on ? "on" : ""}"></div>
+            <button class="power-btn ${slot.on ? "on" : ""}">${slot.on ? "ON" : "STANDBY"}</button>
+          </div>
+        `;
+        top.querySelector(".power-btn").onclick = () => {
+          slot.on = !slot.on;
+          ipc("set_bypass", { uid: slot.uid, on: slot.on });
+          renderBoard();
+        };
+        unit.appendChild(top);
+
+        const panel = document.createElement("div");
+        panel.className = `amp-panel amp-style-${meta.ui.style}`;
+        panel.style.backgroundColor = meta.ui.panel;
+        panel.style.color = meta.ui.text;
+
+        const row = document.createElement("div");
+        row.className = "controls-row";
+        meta.params.forEach((pm, pIdx) => row.appendChild(buildParamControl(pm, pIdx)));
+        panel.appendChild(row);
+
+        const sub = document.createElement("div");
+        sub.className = "amp-sub";
+        sub.textContent = meta.sub;
+        panel.appendChild(sub);
+        unit.appendChild(panel);
+
+      } else {
+        unit.style.backgroundColor = meta.ui.body;
+        unit.style.color = meta.ui.text;
+        const cabType = Math.round(slot.params[0] ?? 2);
+        const coneCount = cabType === 0 ? 1 : (cabType === 1 ? 2 : 4);
+
+        const grille = document.createElement("div");
+        grille.className = `cab-grille cones-${coneCount}`;
+        grille.style.backgroundColor = meta.ui.grille || "#3b3631";
+        for (let c = 0; c < coneCount; c++) {
+          const cone = document.createElement("div");
+          cone.className = "cone";
+          grille.appendChild(cone);
+        }
+        unit.appendChild(grille);
+
+        const side = document.createElement("div");
+        side.className = "cab-side";
+        side.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+            <div>
+              <div style="font-weight:800;font-size:14px;">${meta.name.toUpperCase()}</div>
+              <div style="font-size:9px;opacity:0.7;letter-spacing:1px;">${meta.sub}</div>
+            </div>
+            <div class="led ${slot.on ? "on" : ""}"></div>
+          </div>
+          <button class="power-btn ${slot.on ? "on" : ""}" style="width:100%;">${slot.on ? "CAB ACTIVO" : "BYPASS"}</button>
+        `;
+        side.querySelector(".power-btn").onclick = () => {
+          slot.on = !slot.on;
+          ipc("set_bypass", { uid: slot.uid, on: slot.on });
+          renderBoard();
+        };
+        const ctrls = document.createElement("div");
+        ctrls.className = "cab-ctrls";
+        meta.params.forEach((pm, pIdx) => ctrls.appendChild(buildParamControl(pm, pIdx)));
+        side.appendChild(ctrls);
+        unit.appendChild(side);
+      }
+
+      board.appendChild(unit);
+    });
+
+    // Final cable into Output Terminal
+    board.appendChild(createPatchCable(boardStereo, state.slots.length));
+
+    const outTerm = document.createElement("div");
+    outTerm.className = "board-terminal out";
+    outTerm.innerHTML = `
+      <div class="jack-in"></div>
+      <div class="term-icon">🎧</div>
+      <div class="term-title">SALIDA</div>
+      <div class="term-sub" title="${state.routing.output_device || ""}">${shortDevName(state.routing.output_device, "Monitor")}</div>
+      ${state.routing.virtual_enabled ? `<span class="term-virt-tag">🎙️ + VIRTUAL</span>` : ""}
+    `;
+    board.appendChild(outTerm);
+  }
+
+  // ==================== AUDIO SETTINGS MODAL ====================
+  function populateAudioModal() {
+    const selIn = document.getElementById("selInput");
+    selIn.innerHTML = `<option value="__none__">(Sin entrada física — solo Riff / Pista)</option>`;
+    state.devices.inputs.forEach((d) => {
+      const opt = document.createElement("option");
+      opt.value = d.name;
+      const tag = d.is_guitar_hint ? " 🎸 [INTERFAZ]" : (d.is_default ? " (Predet.)" : "");
+      opt.textContent = `${d.name}${tag} — ${d.sample_rate / 1000} kHz (${d.channels}ch)`;
+      if (state.routing.input_device === d.name) opt.selected = true;
+      selIn.appendChild(opt);
+    });
+
+    const selOut = document.getElementById("selOutput");
+    selOut.innerHTML = "";
+    state.devices.outputs.forEach((d) => {
+      const opt = document.createElement("option");
+      opt.value = d.name;
+      const tag = d.is_virtual ? " 🎙️ [VIRTUAL]" : (d.is_default ? " (Predet.)" : "");
+      opt.textContent = `${d.name}${tag} — ${d.sample_rate / 1000} kHz`;
+      if (state.routing.output_device === d.name) opt.selected = true;
+      selOut.appendChild(opt);
+    });
+
+    const selVirt = document.getElementById("selVirtualOutput");
+    selVirt.innerHTML = `<option value="">-- Selecciona salida virtual (ej. CABLE Input) --</option>`;
+    state.devices.outputs.forEach((d) => {
+      const opt = document.createElement("option");
+      opt.value = d.name;
+      const tag = d.is_virtual ? " 🎙️ [CABLE VIRTUAL DETECTADO]" : "";
+      opt.textContent = `${d.name}${tag}`;
+      if (state.routing.virtual_output_device === d.name) opt.selected = true;
+      selVirt.appendChild(opt);
+    });
+
+    document.getElementById("selBuffer").value = String(state.routing.buffer_size ?? 128);
+    document.getElementById("chkVirtualEnabled").checked = Boolean(state.routing.virtual_enabled);
+    document.getElementById("chkVirtualBacking").checked = Boolean(state.routing.virtual_include_backing);
+  }
+
+  // ==================== TELEMETRY (30 FPS) ====================
+  function peakToPct(pk) {
+    if (pk <= 0.00005) return 0;
+    const db = 20 * Math.log10(pk);
+    return Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
+  }
+
+  window.__TONERACK_STATE = (data) => {
+    state.catalog = data.catalog;
+    state.catalogMap = {};
+    data.catalog.forEach((b) => { state.catalogMap[b.id] = b; });
+    state.presets = data.presets;
+    state.activePresetId = data.active_preset_id;
+    state.rackName = data.rack_name;
+    state.in_sel = data.in_sel;
+    state.in_gain_db = data.in_gain_db;
+    state.out_vol_db = data.out_vol_db;
+    state.tuner_mute = data.tuner_mute;
+    state.bypass_all = Boolean(data.bypass_all);
+    state.slots = data.slots;
+    state.devices = data.devices;
+    state.routing = data.routing;
+
+    renderPresets();
+    renderLibrary();
+    renderHeaderControls();
+    renderBoard();
+    populateAudioModal();
+    if (data.toast) showToast(data.toast);
+  };
+
+  window.__TONERACK_TELEMETRY = (t) => {
+    state.telemetry = t;
+    document.getElementById("meterIn").style.width = peakToPct(t.in_peak) + "%";
+    document.getElementById("meterOut").style.width = peakToPct(Math.max(t.out_peak_l, t.out_peak_r)) + "%";
+    document.getElementById("clipLed").classList.toggle("on", Boolean(t.clipped));
+
+    const pillLat = document.getElementById("pillLatency");
+    const lblLat = document.getElementById("lblLatency");
+    if (t.running) {
+      pillLat.className = "pill ok";
+      lblLat.textContent = `⚡ ${t.estimated_latency_ms.toFixed(1)} ms · ${(t.sample_rate / 1000).toFixed(1)} kHz`;
+    } else {
+      pillLat.className = "pill warn";
+      lblLat.textContent = "Audio detenido";
+    }
+
+    const pillVirt = document.getElementById("pillVirtual");
+    const lblVirt = document.getElementById("lblVirtual");
+    if (t.virtual_active) {
+      pillVirt.className = "pill virt-on";
+      lblVirt.textContent = "🎙️ Salida Virtual: ACTIVA";
+    } else {
+      pillVirt.className = "pill warn";
+      lblVirt.textContent = "Salida Virtual: OFF";
+    }
+
+    const btnRiff = document.getElementById("btnTestRiff");
+    btnRiff.classList.toggle("active", Boolean(t.test_riff_playing));
+    btnRiff.textContent = t.test_riff_playing ? "⏹ Parar Riff" : "🎸 Probar Riff";
+
+    const btnRec = document.getElementById("btnRecord");
+    btnRec.classList.toggle("recording", Boolean(t.is_recording));
+    if (t.is_recording) {
+      const m = Math.floor(t.record_seconds / 60);
+      const s = Math.floor(t.record_seconds % 60);
+      btnRec.textContent = `⏹ ${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    } else {
+      btnRec.textContent = "● Grabar WAV";
+    }
+
+    if (t.backing_loaded) {
+      const m = Math.floor(t.backing_pos_sec / 60), s = Math.floor(t.backing_pos_sec % 60);
+      document.getElementById("backingName").textContent = `${t.backing_loaded} (${m}:${String(s).padStart(2,"0")})`;
+    }
+    document.getElementById("btnBackPlay").textContent = t.backing_playing ? "⏸" : "▶";
+    document.getElementById("btnBackLoop").classList.toggle("active", Boolean(t.backing_loop));
+
+    const tn = t.tuner || {};
+    const noteEl = document.getElementById("tunerNote");
+    const needle = document.getElementById("tunerNeedle");
+    const freqEl = document.getElementById("tunerFreq");
+    const centsEl = document.getElementById("tunerCents");
+    if (tn.active) {
+      const inTune = Math.abs(tn.cents) <= 4.0;
+      noteEl.textContent = `${tn.note}${tn.octave}`;
+      noteEl.className = "tuner-note active" + (inTune ? " in-tune" : "");
+      const pct = 50 + (tn.cents / 50) * 46;
+      needle.style.left = pct.toFixed(1) + "%";
+      needle.className = "tuner-needle active" + (inTune ? " in-tune" : "");
+      freqEl.textContent = `${tn.freq_hz.toFixed(1)} Hz`;
+      centsEl.textContent = (tn.cents >= 0 ? "+" : "") + tn.cents.toFixed(0) + " ct";
+    } else {
+      noteEl.textContent = "--";
+      noteEl.className = "tuner-note";
+      needle.style.left = "50%";
+      needle.className = "tuner-needle";
+      freqEl.textContent = "Afinador";
+      centsEl.textContent = "0 ct";
+    }
+  };
+
+  // ==================== UI EVENTS ====================
+  document.getElementById("btnToggleLib").onclick = () => {
+    document.getElementById("sidebar").classList.toggle("collapsed");
+  };
+  document.getElementById("libSearch").oninput = (e) => {
+    state.searchQuery = e.target.value;
+    renderLibrary();
+  };
+  document.getElementById("btnCancelInsert").onclick = () => setInsertPosition(null);
+  document.getElementById("presetSelect").onchange = (e) => ipc("load_preset", { id: e.target.value });
+  document.getElementById("btnClearRack").onclick = () => ipc("clear_rack");
+
+  document.getElementById("inSelGroup").onclick = (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    state.in_sel = Number(btn.dataset.val);
+    renderHeaderControls();
+    sendHeader();
+  };
+  document.getElementById("btnTunerMute").onclick = () => {
+    state.tuner_mute = !state.tuner_mute;
+    renderHeaderControls();
+    sendHeader();
+  };
+  document.getElementById("btnBypassAll").onclick = () => {
+    state.bypass_all = !state.bypass_all;
+    renderHeaderControls();
+    sendHeader();
+  };
+
+  document.getElementById("clipLed").onclick = () => ipc("clear_clip");
+  document.getElementById("btnTestRiff").onclick = () => ipc("toggle_test_riff");
+  document.getElementById("btnRecord").onclick = () => ipc("toggle_record");
+  document.getElementById("btnImportRack").onclick = () => ipc("import_rack");
+
+  const openSave = () => {
+    document.getElementById("saveNameInput").value = state.rackName || "Mi Rack";
+    document.getElementById("saveModal").classList.add("open");
+  };
+  const closeSave = () => document.getElementById("saveModal").classList.remove("open");
+  document.getElementById("btnSavePreset").onclick = openSave;
+  document.getElementById("btnCloseSave").onclick = closeSave;
+  document.getElementById("btnCancelSave").onclick = closeSave;
+  document.getElementById("btnConfirmSave").onclick = () => {
+    const name = document.getElementById("saveNameInput").value.trim();
+    if (!name) return;
+    ipc("save_preset", { name });
+    closeSave();
+  };
+
+  const openAudio = () => {
+    ipc("refresh_devices");
+    document.getElementById("audioModal").classList.add("open");
+  };
+  const closeAudio = () => document.getElementById("audioModal").classList.remove("open");
+  document.getElementById("btnAudioModal").onclick = openAudio;
+  document.getElementById("pillLatency").onclick = openAudio;
+  document.getElementById("pillVirtual").onclick = openAudio;
+  document.getElementById("btnCloseAudio").onclick = closeAudio;
+  document.getElementById("btnCancelAudio").onclick = closeAudio;
+  document.getElementById("btnRefreshDevices").onclick = () => ipc("refresh_devices");
+  document.getElementById("btnOpenVbCable").onclick = () => ipc("open_vbcable_help");
+
+  document.getElementById("btnApplyAudio").onclick = () => {
+    const routing = {
+      input_device: document.getElementById("selInput").value || null,
+      output_device: document.getElementById("selOutput").value || null,
+      virtual_output_device: document.getElementById("selVirtualOutput").value || null,
+      virtual_enabled: document.getElementById("chkVirtualEnabled").checked,
+      virtual_include_backing: document.getElementById("chkVirtualBacking").checked,
+      buffer_size: Number(document.getElementById("selBuffer").value)
+    };
+    ipc("apply_audio_routing", { routing });
+    closeAudio();
+  };
+
+  document.getElementById("btnLoadBacking").onclick = () => ipc("load_backing");
+  document.getElementById("btnBackPlay").onclick = () => {
+    const playing = !state.telemetry.backing_playing;
+    const looping = state.telemetry.backing_loop ?? true;
+    const vol = Number(document.getElementById("backVol").value) / 100;
+    ipc("set_backing", { playing, looping, volume: vol });
+  };
+  document.getElementById("btnBackRew").onclick = () => ipc("rewind_backing");
+  document.getElementById("btnBackLoop").onclick = () => {
+    const playing = Boolean(state.telemetry.backing_playing);
+    const looping = !(state.telemetry.backing_loop ?? true);
+    const vol = Number(document.getElementById("backVol").value) / 100;
+    ipc("set_backing", { playing, looping, volume: vol });
+  };
+  document.getElementById("backVol").oninput = (e) => {
+    const playing = Boolean(state.telemetry.backing_playing);
+    const looping = state.telemetry.backing_loop ?? true;
+    ipc("set_backing", { playing, looping, volume: Number(e.target.value) / 100 });
+  };
+
+  ipc("ready");
+})();
+</script>
+</body>
+</html>
