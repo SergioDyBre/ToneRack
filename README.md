@@ -6,6 +6,15 @@ Play and record with low-latency real-time audio directly from your USB audio in
 
 ---
 
+## Download
+
+Grab the latest pre-built standalone binaries from the **[GitHub Releases](https://github.com/SergioDyBre/ToneRack/releases/latest)** page:
+
+* **Windows (x64):** [Download `ToneRack-Windows-x64.zip`](https://github.com/SergioDyBre/ToneRack/releases/latest/download/ToneRack-Windows-x64.zip) — unzip anywhere and double-click `ToneRack.exe` *(keep `WebView2Loader.dll` in the same folder)*.
+* **macOS (Apple Silicon / Intel) & Linux (x64):** available in **[All Releases](https://github.com/SergioDyBre/ToneRack/releases)**.
+
+---
+
 ## Features
 
 * **42 Analog-Modeled DSP Blocks** (`f64` double-precision, 4× oversampling on nonlinear stages, analytical Yeh & Smith 3rd-order FMV tube tonestacks, power-amp sag, and stereo modulation/reverb):
