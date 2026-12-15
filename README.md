@@ -12,7 +12,7 @@ Grab the latest pre-built standalone binaries from the **[GitHub Releases](https
 
 * **Windows (x64):** [Download `ToneRack-Windows-x64.zip`](https://github.com/SergioDyBre/ToneRack/releases/latest/download/ToneRack-Windows-x64.zip) — unzip anywhere and double-click `ToneRack.exe` *(keep `WebView2Loader.dll` in the same folder)*.
 * **Linux (x64):** [Download `ToneRack-Linux-x64.tar.gz`](https://github.com/SergioDyBre/ToneRack/releases/latest/download/ToneRack-Linux-x64.tar.gz) — extract with `tar -xzf ToneRack-Linux-x64.tar.gz` and run `./ToneRack`.
-* **macOS (Apple Silicon / Intel):** see **[All Releases](https://github.com/SergioDyBre/ToneRack/releases)** or build locally with `cargo build --release`.
+* **macOS (Apple Silicon):** [Download `ToneRack-macOS-arm64.tar.gz`](https://github.com/SergioDyBre/ToneRack/releases/latest/download/ToneRack-macOS-arm64.tar.gz) � extract with `tar -xzf ToneRack-macOS-arm64.tar.gz` and run `./ToneRack`.
 
 ---
 
