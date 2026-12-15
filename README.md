@@ -11,7 +11,8 @@ Play and record with low-latency real-time audio directly from your USB audio in
 Grab the latest pre-built standalone binaries from the **[GitHub Releases](https://github.com/SergioDyBre/ToneRack/releases/latest)** page:
 
 * **Windows (x64):** [Download `ToneRack-Windows-x64.zip`](https://github.com/SergioDyBre/ToneRack/releases/latest/download/ToneRack-Windows-x64.zip) — unzip anywhere and double-click `ToneRack.exe` *(keep `WebView2Loader.dll` in the same folder)*.
-* **macOS (Apple Silicon / Intel) & Linux (x64):** available in **[All Releases](https://github.com/SergioDyBre/ToneRack/releases)**.
+* **Linux (x64):** [Download `ToneRack-Linux-x64.tar.gz`](https://github.com/SergioDyBre/ToneRack/releases/latest/download/ToneRack-Linux-x64.tar.gz) — extract with `tar -xzf ToneRack-Linux-x64.tar.gz` and run `./ToneRack`.
+* **macOS (Apple Silicon / Intel):** see **[All Releases](https://github.com/SergioDyBre/ToneRack/releases)** or build locally with `cargo build --release`.
 
 ---
 
