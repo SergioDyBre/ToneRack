@@ -24,7 +24,7 @@ Play and record with low-latency real-time audio directly from your USB audio in
   * **1-Click 32-bit Float WAV Recorder** (`Grabaciones/`).
   * **Backing Track WAV Player** with loop & volume control (optionally excluded from Virtual Output so your DAW records clean modulated guitar only).
   * **Built-In Test Riff Generator** (Karplus-Strong dry guitar synth) to audition any rig without plugging in a guitar.
-* **12 Factory Presets + Portable `.rack` Presets:** Save, share, and import human-readable `.rack` recipes (also compatible with ToneRack JSFX for REAPER).
+* **12 Factory Presets + Portable `.rack` Presets:** Save, share, and import human-readable `.rack` preset files.
 
 ---
 
