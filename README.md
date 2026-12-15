@@ -11,8 +11,8 @@ Play and record with low-latency real-time audio directly from your USB audio in
 Grab the latest pre-built standalone binaries from the **[GitHub Releases](https://github.com/SergioDyBre/ToneRack/releases/latest)** page:
 
 * **Windows (x64):** [Download `ToneRack-Windows-x64.zip`](https://github.com/SergioDyBre/ToneRack/releases/latest/download/ToneRack-Windows-x64.zip) — unzip anywhere and double-click `ToneRack.exe` *(keep `WebView2Loader.dll` in the same folder)*.
+* **macOS (Apple Silicon):** [Download `ToneRack-macOS-arm64.tar.gz`](https://github.com/SergioDyBre/ToneRack/releases/latest/download/ToneRack-macOS-arm64.tar.gz) — extract with `tar -xzf ToneRack-macOS-arm64.tar.gz` and run `./ToneRack`.
 * **Linux (x64):** [Download `ToneRack-Linux-x64.tar.gz`](https://github.com/SergioDyBre/ToneRack/releases/latest/download/ToneRack-Linux-x64.tar.gz) — extract with `tar -xzf ToneRack-Linux-x64.tar.gz` and run `./ToneRack`.
-* **macOS (Apple Silicon):** [Download `ToneRack-macOS-arm64.tar.gz`](https://github.com/SergioDyBre/ToneRack/releases/latest/download/ToneRack-macOS-arm64.tar.gz) � extract with `tar -xzf ToneRack-macOS-arm64.tar.gz` and run `./ToneRack`.
 
 ---
 
@@ -41,7 +41,7 @@ Grab the latest pre-built standalone binaries from the **[GitHub Releases](https
 ## Using ToneRack with Any DAW or App (FL Studio, Ableton, OBS, Audacity, Discord)
 
 1. Launch **ToneRack** (`ToneRack.exe` on Windows — keep `WebView2Loader.dll` in the same folder).
-2. Click **⚙️ Audio y Cable Virtual** and choose your guitar interface (e.g., `USB Audio CODEC`, Focusrite, Behringer) as **Input** and your headphones/speakers as **Primary Output**.
+2. Click **Audio & Virtual Cable** and choose your guitar interface (e.g., `USB Audio CODEC`, Focusrite, Behringer) as **Input** and your headphones/speakers as **Primary Output**.
 3. To send your modulated guitar directly into **FL Studio, Ableton, Audacity, OBS, or Discord**:
    * **Windows:** Install free [VB-Cable](https://vb-audio.com/Cable/) → enable **Virtual Output** to `CABLE Input` in ToneRack → select `CABLE Output` as your mixer/mic input in FL Studio, OBS, or Audacity.
    * **macOS:** Install free [BlackHole 2ch](https://existential.audio/blackhole/) → enable **Virtual Output** to `BlackHole 2ch` → select `BlackHole 2ch` as input in Logic, Ableton, FL Studio, or OBS.
